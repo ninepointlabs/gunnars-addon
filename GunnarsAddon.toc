@@ -1,0 +1,32 @@
+## Interface: 16001
+## Title: Gunnar's Addon
+## Notes: Ammo, pet food and bag protection for Hunters in WoW Forever: low-ammo warnings with shots and minutes left, wrong-ammo and quiver checks, a restock card at merchants, pet happiness and a Feed Pet button, protected ammo, quivers and pet food, and one Needs attention panel.
+## Author: Nine Point Labs
+## Version: @project-version@
+## X-Website: https://github.com/ninepointlabs/gunnars-addon
+## Category: Class
+## IconTexture: Interface\Icons\INV_Weapon_Rifle_01
+## AddonCompartmentFunc: GunnarsAddon_OnCompartmentClick
+## SavedVariables: GunnarsAddonDB
+## SavedVariablesPerCharacter: GunnarsAddonCharDB
+
+Core\Init.lua
+Core\DB.lua
+Modules\Items.lua
+Modules\Ammo.lua
+Modules\Pet.lua
+Modules\Merchant.lua
+Modules\Protect.lua
+Modules\Attention.lua
+UI\Widgets.lua
+UI\Main.lua
+UI\Panels\Home.lua
+UI\Panels\Ammo.lua
+UI\Panels\Pet.lua
+UI\Panels\Protection.lua
+UI\Panels\Options.lua
+UI\AttentionPanel.lua
+UI\FeedButton.lua
+UI\MerchantCard.lua
+UI\Minimap.lua
+Core\Boot.lua

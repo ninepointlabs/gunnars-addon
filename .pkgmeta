@@ -1,0 +1,8 @@
+package-as: GunnarsAddon
+
+ignore:
+  - README.md
+  - STATUS.md
+  - docs
+  - tools
+  - tests

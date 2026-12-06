@@ -2,9 +2,11 @@
 
 **What it is:** the WoW Forever-only supplies companion for **Gunnar Hartmane** (Dwarf Hunter, Alliance, level 8 on Dec 6). It covers ammo, pet food and bag protection. Built from `~/Projects/designer-briefs/gunnars-addon.md`, modeled on Tazu's Addon (same structure, TOC conventions, widget kit, README, packaging and an About screen).
 
-**Repo:** https://github.com/ninepointlabs/gunnars-addon (**private**), local `/home/tim/Projects/gunnars-addon`. Commits use `Nine Point Labs <179739321+ninepointlabs@users.noreply.github.com>`.
-- `main` holds only the base commit (LICENSE + .gitignore), because a PR needs a base branch. v0.1 is on `feature/v0.1` with a PR into `main`.
-- **Not done (not authorized):** no merge, no tag or release, nothing public, no install into the live AddOns folder, no posts.
+**Repo:** https://github.com/ninepointlabs/gunnars-addon (**public**), local `/home/tim/Projects/gunnars-addon`. Commits use `Nine Point Labs <179739321+ninepointlabs@users.noreply.github.com>`.
+- **Public + topics** `wow-addon`, `world-of-warcraft` on 2026-12-06 at Tim's request; `omaforge search -c forever gunnar` finds `github:ninepointlabs/gunnars-addon`.
+- **PR #1** (`feature/v0.1` → `main`) **merged 2026-12-06 at Tim's request** with a merge commit, `2faf198`. CI passed on the PR.
+- **Released v0.1.0** on 2026-12-06 at Tim's request (tag on `main` after this STATUS commit). Before tagging, `omaforge clients` reported Forever 1.60.1.71309 / Interface 16001, matching both TOCs. No Linux executables, so no autonomix-cli.
+- **Still not done:** no in-game test, no install into the live AddOns folder, no posts.
 
 ## Step 0: API check
 
@@ -20,7 +22,7 @@ See `docs/API-CHECK.md`. It was checked against Blizzard's own UI code for the i
   - The rule for how food level affects pet happiness is undocumented.
   - The bank is only readable while it's open.
 
-## v0.1 (this PR)
+## v0.1 (PR #1, released as v0.1.0)
 
 1. **Ammo warnings:**
    - Low and "almost out" warnings by shots (400 and 100 by default) and by estimated combat minutes (10 by default), all configurable.

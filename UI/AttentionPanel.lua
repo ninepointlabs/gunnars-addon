@@ -70,12 +70,16 @@ end
 function Panel.View()
     local cfg = ns.db.char.panel
     local list = ns.Attention.List()
-    local show = cfg.enabled and ns.isHunter and (#list > 0 or not cfg.onlyWhenNeeded) or false
+    local show = ns.Features.On("panel") and ns.isHunter and (#list > 0 or not cfg.onlyWhenNeeded) or false
     return list, show
 end
 
 function Panel.Refresh()
     if not ns.db then return end
+    if not ns.Features.On("panel") then
+        if f then f:Hide() end
+        return
+    end
     build()
     local list, show = Panel.View()
     f.entries = list
@@ -96,7 +100,7 @@ function Panel.Refresh()
     end
     if #list == 0 then
         f.lines[1].text:SetTextColor(unpack(UI.C.good))
-        f.lines[1].text:SetText("All set: ammo, pet and food")
+        f.lines[1].text:SetText("All set")
         f.lines[1].text:Show()
         n = 1
     elseif #list > Panel.MAX_LINES then

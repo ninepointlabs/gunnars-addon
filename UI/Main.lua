@@ -1,21 +1,30 @@
 -- Main window: header, grouped sidebar, scrolling content. Same look as the
--- sister addons, without the spec pill, profiles and search (a Hunter's supplies don't
--- need them in v0.1).
+-- sister addons. A screen whose feature is off is hidden from the sidebar
+-- (panel.enabled), and an empty sidebar group hides its title.
 local _, ns = ...
 local UI = ns.UI
 
 ns.Panels = {}
 ns.PanelOrder = {}
 
--- Panels register themselves: { key, label, render(layout, ctx), badge(), setSub(sub) }
+-- Panels register themselves: { key, label, render(layout, ctx), badge(), setSub(sub), enabled() }
 function UI.RegisterPanel(p)
     ns.Panels[p.key] = p
     table.insert(ns.PanelOrder, p.key)
 end
 
+function UI.PanelEnabled(key)
+    local p = ns.Panels[key]
+    if not p then return false end
+    if not p.enabled then return true end
+    local ok, on = pcall(p.enabled)
+    return ok and on and true or false
+end
+
 UI.NAV = {
     { title = nil, keys = { "home" } },
     { title = "Supplies", keys = { "ammo", "pet" } },
+    { title = "Hunter", keys = { "learn" } },
     { title = "Bags", keys = { "protection" } },
     { title = "More", keys = { "settings" } },
 }
@@ -25,6 +34,8 @@ UI.ALIASES = {
     overview = { "home" }, attention = { "home" }, quiver = { "ammo" }, food = { "pet" }, feed = { "pet" },
     protect = { "protection" }, lock = { "protection" }, options = { "settings" }, config = { "settings" },
     about = { "settings", "About" }, warnings = { "settings", "Warnings" }, merchant = { "settings", "Merchant" },
+    features = { "settings", "Features" }, news = { "settings", "What's new" }, bars = { "settings", "Bars" },
+    guide = { "learn" }, guides = { "learn" }, specs = { "learn" },
 }
 
 local W, H, SIDE, HEAD = 900, 620, 200, 56
@@ -82,7 +93,7 @@ end
 function UI.Select(key, sub)
     local alias = UI.ALIASES[key or ""]
     if alias then key, sub = alias[1], sub or alias[2] end
-    if not ns.Panels[key] then key = "home" end
+    if not ns.Panels[key] or not UI.PanelEnabled(key) then key, sub = "home", nil end
     UI.Build()
     if sub and ns.Panels[key].setSub then ns.Panels[key].setSub(sub) end
     if frame.current and frame.views[frame.current] then frame.views[frame.current].content:Hide() end
@@ -155,21 +166,18 @@ function UI.Build()
     sideRule:SetWidth(1)
     sideRule:SetColorTexture(unpack(UI.C.softBorder))
 
-    local y = -12
-    for _, group in ipairs(UI.NAV) do
-        y = y - 6
+    frame.side, frame.groupLabels = side, {}
+    for gi, group in ipairs(UI.NAV) do
         if group.title then
             local lbl = UI.Text(side, 11, UI.C.label)
-            lbl:SetPoint("TOPLEFT", 24, y)
             lbl:SetText(group.title:upper())
-            y = y - 20
+            frame.groupLabels[gi] = lbl
         end
         for _, key in ipairs(group.keys) do
             local p = ns.Panels[key]
             if p then
                 local t = CreateFrame("Button", nil, side)
                 t:SetSize(SIDE - 24, 34)
-                t:SetPoint("TOPLEFT", 12, y)
                 t.bg = t:CreateTexture(nil, "BACKGROUND")
                 t.bg:SetAllPoints()
                 t.bar = t:CreateTexture(nil, "ARTWORK")
@@ -192,14 +200,13 @@ function UI.Build()
                 t:SetScript("OnLeave", function(s) if frame.current ~= key then s.bg:SetColorTexture(1, 1, 1, 0) end end)
                 t:SetScript("OnClick", function() UI.Select(key) end)
                 frame.navButtons[key] = t
-                y = y - 36
             end
         end
     end
     local foot = UI.Text(side, 10, UI.C.dim)
     foot:SetPoint("BOTTOMLEFT", 24, 14)
     foot:SetWidth(SIDE - 36)
-    foot:SetText("Advice and one-click helpers. Nothing buys, sells or feeds without your click.")
+    foot:SetText("Advice and one-press helpers. Nothing casts, buys, sells or feeds without your click.")
 
     -- Body / scroll
     frame.body = CreateFrame("Frame", nil, frame)
@@ -211,7 +218,45 @@ function UI.Build()
 
     frame:SetScript("OnShow", function() UI.Refresh() end)
     frame:Hide()
+    UI.RefreshNav()
     return frame
+end
+
+-- Lay out the sidebar: screens whose feature is off are hidden.
+function UI.RefreshNav()
+    if not frame or not frame.side then return end
+    local y = -12
+    for gi, group in ipairs(UI.NAV) do
+        local any = false
+        for _, key in ipairs(group.keys) do if frame.navButtons[key] and UI.PanelEnabled(key) then any = true end end
+        local lbl = frame.groupLabels[gi]
+        if any then y = y - 6 end
+        if lbl then
+            lbl:ClearAllPoints()
+            if any then
+                lbl:SetPoint("TOPLEFT", 24, y)
+                lbl:Show()
+                y = y - 20
+            else
+                lbl:Hide()
+            end
+        end
+        for _, key in ipairs(group.keys) do
+            local t = frame.navButtons[key]
+            if t then
+                t:ClearAllPoints()
+                if UI.PanelEnabled(key) then
+                    t:SetPoint("TOPLEFT", 12, y)
+                    t:Show()
+                    y = y - 36
+                else
+                    t:Hide()
+                end
+            end
+        end
+    end
+    local cur = frame.current
+    if type(cur) == "string" and not UI.PanelEnabled(cur) and frame:IsShown() then UI.Select("home") end
 end
 
 function UI.IsShown()

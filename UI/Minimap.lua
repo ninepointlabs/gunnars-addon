@@ -13,9 +13,10 @@ end
 
 function UI.MinimapButton()
     if btn then
-        btn:SetShown(not ns.db.global.minimap.hide)
+        btn:SetShown(ns.Features.On("minimap"))
         return btn
     end
+    if not ns.Features.On("minimap") then return nil end
     btn = CreateFrame("Button", "GunnarsAddonMinimapButton", Minimap)
     btn:SetSize(32, 32)
     btn:SetFrameStrata("MEDIUM")
@@ -65,7 +66,7 @@ function UI.MinimapButton()
     btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     position()
     UI.UpdateMinimap()
-    btn:SetShown(not ns.db.global.minimap.hide)
+    btn:SetShown(true)
     return btn
 end
 
@@ -91,7 +92,7 @@ function UI.RegisterSettings()
     local text = UI.Text(panel, 12)
     text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
     text:SetWidth(560)
-    text:SetText("Ammo, pet food and bag protection for Hunters in WoW Forever. All options live in the main window. Type /gunnar or /hunter.")
+    text:SetText("The full Hunter companion for WoW Forever. All options live in the main window. Type /gunnar or /hunter.")
     local b = UI.Button(panel, "Open Gunnar's Addon", 180, 26, function()
         if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
         UI.Open("settings")

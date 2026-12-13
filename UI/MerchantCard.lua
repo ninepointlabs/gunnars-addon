@@ -68,7 +68,7 @@ end
 
 function Card.Refresh()
     if not ns.db or not ns.Merchant.open then if f then f:Hide() end return end
-    if not ns.db.char.merchant.nudge then if f then f:Hide() end return end
+    if not ns.Features.On("restock") then if f then f:Hide() end return end
     build()
     local rows, note = Card.View()
     if #rows == 0 and not note then f:Hide() return end

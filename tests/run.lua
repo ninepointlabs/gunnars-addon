@@ -81,7 +81,14 @@ local function renderAll(label)
             if t:find("This panel hit an error", 1, true) then error(label .. "/" .. key .. ": " .. t) end
         end
     end
-    for _, sub in ipairs({ "General", "Warnings", "Merchant", "About" }) do
+    for _, sub in ipairs(ns.LearnTabs) do
+        M.texts = {}
+        ns.UI.Open("learn", sub)
+        for _, t in ipairs(M.texts) do
+            if t:find("This panel hit an error", 1, true) then error(label .. "/learn/" .. sub .. ": " .. t) end
+        end
+    end
+    for _, sub in ipairs({ "Features", "General", "Warnings", "Merchant", "Bars", "What's new", "About" }) do
         M.texts = {}
         ns.UI.Open("settings", sub)
         for _, t in ipairs(M.texts) do
@@ -382,11 +389,11 @@ test("Feed Pet button: secure macro, only with a pet and food, frozen in combat"
     S.combat = false
     ns.FeedButton.Refresh()
     eq(b:GetAttribute("macrotext"), "/cast Feed Pet\n/use 0 6")
-    ns.db.char.pet.feedButton = false
+    ns.Features.Set("feedButton", false)
     ns.FeedButton.Refresh()
     falsy(b:IsShown())
     eq(b:GetAttribute("type"), nil)
-    ns.db.char.pet.feedButton = true
+    ns.Features.Set("feedButton", true)
 end)
 
 ----------------------------------------------------------------------------
@@ -599,9 +606,9 @@ test("slash commands", function()
     truthy(printedHas("Linen Cloth is now protected"))
     SlashCmdList.GUNNARSADDON("unprotect " .. M.Link(LINEN))
     eq(ns.db.char.protect.items[LINEN], nil)
-    local was = ns.db.char.panel.enabled
+    local was = ns.Features.On("panel")
     SlashCmdList.GUNNARSADDON("panel")
-    eq(ns.db.char.panel.enabled, not was)
+    eq(ns.Features.On("panel"), not was)
     SlashCmdList.GUNNARSADDON("panel")
     SlashCmdList.GUNNARSADDON("debug")
     truthy(printedHas("needs=bullet"))
@@ -627,6 +634,13 @@ test("refuses to run outside WoW Forever", function()
     rawset(_G, "WOW_PROJECT_ID", 18)
 end)
 
+
+-- v0.2.0: feature switches, migration, consumables, bars, reminders, Auto Shot.
+require("v020")({
+    M = M, S = S, ns = ns, test = test, eq = eq, truthy = truthy, falsy = falsy, textHas = textHas, renderAll = renderAll,
+    gunnar = gunnar, withPet = withPet, printed = function() return printed end,
+    items = { JERKY = JERKY, RIBS = RIBS, SHOT = SHOT, ARROW = ARROW, BOW = BOW, GUN = GUN, LINEN = LINEN },
+})
 
 io.write(("%d passed, %d failed\n"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

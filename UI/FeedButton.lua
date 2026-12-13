@@ -19,7 +19,7 @@ local btn
 
 function Feed.ShouldShow(pt)
     pt = pt or ns.Pet.State()
-    return ns.db.char.pet.feedButton and pt.has and not pt.dead and pt.best ~= nil and true or false
+    return ns.Features.On("feedButton") and pt.has and not pt.dead and pt.best ~= nil and true or false
 end
 
 local function place()
@@ -78,6 +78,7 @@ end
 -- Re-aim and show/hide. Out of combat only.
 function Feed.Refresh()
     if not ns.db or InCombatLockdown() then return end
+    if not ns.Features.On("feedButton") and not btn then return end -- off: never built
     Feed.Build()
     local pt = ns.Pet.State()
     if not Feed.ShouldShow(pt) then

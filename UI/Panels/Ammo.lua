@@ -5,9 +5,10 @@ local Items = ns.Items
 
 UI.RegisterPanel({
     key = "ammo", label = "Ammo",
+    enabled = function() return ns.Features.On("ammo") end,
     badge = function()
         local n = 0
-        for _, e in ipairs(ns.Attention.List(nil, { has = false })) do if e.kind ~= "info" then n = n + 1 end end
+        for _, e in ipairs(ns.Attention.List(nil, { has = false }, true)) do if e.kind ~= "info" then n = n + 1 end end
         return n
     end,
     render = function(L, c)

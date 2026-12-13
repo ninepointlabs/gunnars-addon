@@ -4,6 +4,7 @@ local UI = ns.UI
 
 UI.RegisterPanel({
     key = "protection", label = "Protection",
+    enabled = function() return ns.Features.On("protection") end,
     render = function(L, c)
         local p = ns.db.char.protect
         local changed = function() ns.Fire("PROTECTION_CHANGED") UI.Refresh() end

@@ -38,17 +38,32 @@ local function bundle(qty, stackCount)
     return math.ceil(qty / stackCount) * stackCount
 end
 
--- Suggestions: { ammo = { item, qty, cost, have, target }, food = {...}, other = { ...items of the wrong kind } }
--- The cheapest-per-unit matching item is picked; an ammo you already shoot wins ties.
+-- Required level of an ammo item: the researched tier (Data/Hunter.lua), else the item's own level.
+function Merchant.AmmoLevel(id)
+    local lvl = ns.Data.AmmoLevel[id]
+    if lvl then return lvl end
+    local info = Items.Info(id)
+    return info and info.minLevel or 1
+end
+
+-- Suggestions: { ammo = { item, qty, cost, have, target }, food = {...} }
+-- Ammo: the best tier you can use at your level; then the ammo you already
+-- shoot; then the cheapest per shot. Ammo above your level is left out.
+-- Pet food: the cheapest per item.
 function Merchant.Suggest(list, ammo, pet)
     list = list or Merchant.Scan()
     ammo = ammo or ns.Ammo.State()
     local out = { ammoItems = {}, foodItems = {} }
+    local level = UnitLevel("player") or 1
     for _, it in ipairs(list) do
         if it.kind == "food" then table.insert(out.foodItems, it)
-        elseif ammo.needs and it.kind == ammo.needs then table.insert(out.ammoItems, it) end
+        elseif ammo.needs and it.kind == ammo.needs then
+            it.reqLevel = Merchant.AmmoLevel(it.id)
+            if it.reqLevel <= level then table.insert(out.ammoItems, it) end
+        end
     end
     local function better(a, b, prefer)
+        if (a.reqLevel or 0) ~= (b.reqLevel or 0) then return (a.reqLevel or 0) > (b.reqLevel or 0) end
         if prefer and (a.id == prefer) ~= (b.id == prefer) then return a.id == prefer end
         return a.unitPrice < b.unitPrice
     end

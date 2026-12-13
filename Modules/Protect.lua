@@ -26,7 +26,7 @@ local function cfg() return ns.db.char.protect end
 
 -- Why an item is protected ("ammo", "quiver or pouch", "pet food", "locked by you"), or nil.
 function Protect.Reason(id)
-    if not id or not ns.db then return nil end
+    if not id or not ns.db or not ns.Features.On("protection") then return nil end
     local c = cfg()
     if c.items[id] then return "locked by you" end
     local t = Items.Instant(id)
@@ -175,7 +175,7 @@ end
 -- Tooltip line and install
 ----------------------------------------------------------------------------
 local function onTooltip(tooltip, data)
-    if not ns.db or not ns.db.global.tooltip.enabled or tooltip ~= GameTooltip then return end
+    if not ns.db or not ns.Features.On("tooltips") or tooltip ~= GameTooltip then return end
     local id = data and ns.Readable(data.id)
     local reason = Protect.Reason(id)
     if reason then tooltip:AddLine("|cffaad372Protected by Gunnar's Addon|r (" .. reason .. ")") end

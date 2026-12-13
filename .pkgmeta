@@ -6,3 +6,4 @@ ignore:
   - docs
   - tools
   - tests
+  - research

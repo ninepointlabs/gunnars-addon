@@ -7,6 +7,7 @@ local M = {}
 M.texts = {}       -- every SetText call, for assertions
 M.events = {}      -- frames registered per event
 M.timers = {}
+M.tickers = {}     -- every C_Timer.NewTicker (cancelled ones keep .cancelled = true)
 M.popups = {}      -- StaticPopup_Show calls: { which, a1, a2, data }
 M.hidden = {}      -- StaticPopup_Hide calls
 M.bought = {}      -- BuyMerchantItem calls: { index, qty }
@@ -30,6 +31,13 @@ function M.Reset()
     S.buyback = {}     -- list of links, newest last
     S.cursor = nil     -- itemID on the cursor
     S.usesAmmo = true
+    S.spells = {}      -- known spell name -> true
+    S.auras = {}       -- player buff name -> true (S.aurasSecret = true hides them)
+    S.tracking = {}    -- { { name, active } } in the minimap tracking list
+    S.quests = {}      -- questID -> true (completed)
+    S.target = nil     -- { hostile = true, ranged = bool|nil, melee = bool|nil, near = bool|nil, dead }
+    S.rangedSpeed = 2.0
+    S.mounted = false
     M.popups, M.hidden, M.bought, M.boughtBack, M.bagFlags, M.texts = {}, {}, {}, {}, {}, {}
 end
 M.Reset()
@@ -49,9 +57,26 @@ local function newObject(kind)
             elseif k == "HookScript" then
                 return function(self, ev, fn) self.__scripts[ev] = fn end
             elseif k == "RegisterEvent" or k == "RegisterUnitEvent" then
-                return function(self, ev) M.events[ev] = M.events[ev] or {} table.insert(M.events[ev], self) end
+                return function(self, ev)
+                    M.events[ev] = M.events[ev] or {}
+                    for _, f in ipairs(M.events[ev]) do if f == self then return end end
+                    table.insert(M.events[ev], self)
+                end
             elseif k == "UnregisterEvent" then
-                return function() end
+                return function(self, ev)
+                    for i, f in ipairs(M.events[ev] or {}) do if f == self then table.remove(M.events[ev], i) return end end
+                end
+            elseif k == "UnregisterAllEvents" then
+                return function(self)
+                    for _, list in pairs(M.events) do
+                        for i = #list, 1, -1 do if list[i] == self then table.remove(list, i) end end
+                    end
+                end
+            elseif k == "IsEventRegistered" then
+                return function(self, ev)
+                    for _, f in ipairs(M.events[ev] or {}) do if f == self then return true end end
+                    return false
+                end
             elseif k == "Show" then
                 return function(self) self.__shown = true if self.__scripts.OnShow then self.__scripts.OnShow(self) end end
             elseif k == "Hide" then
@@ -109,6 +134,12 @@ function M.Fire(event, ...)
     end
 end
 
+function M.ActiveTickers()
+    local n = 0
+    for _, t in ipairs(M.tickers) do if not t.cancelled then n = n + 1 end end
+    return n
+end
+
 function M.RunTimers()
     for _ = 1, 5 do
         local list = M.timers
@@ -155,7 +186,11 @@ G.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) M.tooltipHook = 
 G.C_Timer = {
     After = function(_, fn) table.insert(M.timers, { fn = fn }) end,
     NewTimer = function(_, fn) local t = { fn = fn, Cancel = function(self) self.cancelled = true end } table.insert(M.timers, t) return t end,
-    NewTicker = function() return { Cancel = function() end } end,
+    NewTicker = function(_, fn)
+        local t = { fn = fn, Cancel = function(self) self.cancelled = true end, IsCancelled = function(self) return self.cancelled end }
+        table.insert(M.tickers, t)
+        return t
+    end,
 }
 G.C_AddOns = { GetAddOnMetadata = function() return "test" end }
 G.NUM_BAG_SLOTS = 4
@@ -199,16 +234,48 @@ G.C_TooltipInfo = {
         local lines = S.tooltips[bag .. ":" .. slot]
         if not lines then return nil end
         local out = {}
-        for i, l in ipairs(lines) do out[i] = { leftText = l } end
+        for i, l in ipairs(lines) do
+            if type(l) == "table" then out[i] = { leftText = l[1], leftColor = l.color } else out[i] = { leftText = l } end
+        end
         return { lines = out }
     end,
 }
 G.C_PetInfo = {
     GetPetHappiness = function() local p = S.pet if not p then return nil end return p.happiness, p.dmg or 100, p.loyalty or 0 end,
+    GetPetLoyalty = function() return S.pet and S.pet.loyaltyText or nil end,
+    GetPetTrainingPoints = function() if S.pet and S.pet.tp then return S.pet.tp[1], S.pet.tp[2] end return 0, 0 end,
     GetPetFoodTypes = function() return S.pet and S.pet.diet or {} end,
     CanPetEatItem = function(id) return S.pet and S.pet.eats and S.pet.eats[id] or false end,
 }
-G.C_Spell = { GetSpellName = function(id) return id == 6991 and "Feed Pet" or nil end }
+M.SPELL_NAMES = {}  -- spell id -> name (tests fill it for cast events)
+G.C_Spell = {
+    GetSpellName = function(id) if id == 6991 then return "Feed Pet" end return M.SPELL_NAMES[id] end,
+    GetSpellInfo = function(name) if S.spells[name] then return { name = name, spellID = 1, iconID = 136243 } end return nil end,
+    GetSpellTexture = function(x) return 136243 end,
+    IsSpellInRange = function(spell, unit)
+        local t = unit == "target" and S.target
+        if not t then return nil end
+        if spell == "Auto Shot" then return t.ranged end
+        return t.melee
+    end,
+}
+G.C_SpellBook = { IsSpellKnown = function() return false end }
+G.C_UnitAuras = {
+    GetAuraDataBySpellName = function(unit, name)
+        if S.aurasSecret then return M.SECRET end
+        if unit == "player" and S.auras[name] then return { name = name, expirationTime = 0 } end
+        return nil
+    end,
+}
+G.C_Minimap = {
+    GetNumTrackingTypes = function() return #S.tracking end,
+    GetTrackingInfo = function(i) local t = S.tracking[i] return t and { name = t.name, active = t.active, texture = 1 } end,
+}
+G.C_QuestLog = { IsQuestFlaggedCompleted = function(id) return S.quests[id] == true end }
+G.UnitRangedDamage = function() if S.combat and rawget(_G, "issecretvalue") then return M.SECRET end return S.rangedSpeed end
+G.UnitCanAttack = function(_, u) return u == "target" and S.target ~= nil and S.target.hostile ~= false end
+G.CheckInteractDistance = function(u) if u == "target" and S.target then return S.target.near end return nil end
+G.IsMounted = function() return S.mounted end
 G.C_MerchantFrame = {
     GetItemInfo = function(i)
         local it = S.merchant and S.merchant[i]
@@ -235,12 +302,16 @@ G.GetInventoryItemCount = function(_, slot)
 end
 G.UnitUsesAmmo = function() return S.usesAmmo end
 G.HasPetUI = function() return S.pet ~= nil, S.pet ~= nil end
-G.UnitExists = function(u) if u == "pet" then return S.pet ~= nil end return u == "player" end
+G.UnitExists = function(u) if u == "pet" then return S.pet ~= nil end if u == "target" then return S.target ~= nil end return u == "player" end
 G.UnitName = function(u) if u == "pet" then return S.pet and S.pet.name end return "Gunnar" end
-G.UnitIsDead = function(u) return u == "pet" and S.pet and S.pet.dead or false end
+G.UnitIsDead = function(u)
+    if u == "pet" then return S.pet and S.pet.dead or false end
+    if u == "target" then return S.target and S.target.dead or false end
+    return false
+end
 G.UnitClass = function() return "Hunter", S.class end
 G.UnitLevel = function() return S.level end
-G.UnitRace = function() return S.race, S.race end
+G.UnitRace = function() return S.race, (S.race:gsub(" ", "")) end
 G.UnitFactionGroup = function() return S.faction, S.faction end
 G.InCombatLockdown = function() return S.combat end
 G.GetTime = function() return S.time end
@@ -273,6 +344,8 @@ local OPTIONAL = {
     GunnarsAddonDB = true, GunnarsAddonCharDB = true, GunnarsAddonFrame = true, GunnarsAddonPanel = true,
     GunnarsAddonMinimapButton = true, GunnarsAddonNotes = true, GunnarsAddonMerchantCard = true, GunnarsFeedPetButton = true,
     SLASH_GUNNARSADDON1 = true, SLASH_GUNNARSADDON2 = true,
+    IsSpellKnown = true, IsPlayerSpell = true, GetPetTrainingPoints = true, GetPetLoyalty = true,
+    GunnarsHunterBar = true, GunnarsConsumablesBar = true, GunnarsAddonAutoShot = true,
     GunnarsAddon_OnCompartmentClick = true, GunnarsAddon_IsProtected = true, GunnarsAddon_IsItemProtected = true,
 }
 

@@ -1,4 +1,126 @@
-# STATUS: Gunnar's Addon (2026-12-06)
+# STATUS: Gunnar's Addon (2026-12-12)
+
+**What it is:** the WoW Forever-only Hunter companion for **Gunnar Hartmane** (Dwarf Hunter, Alliance). v0.1.0 covered ammo,
+pet food and bag protection; v0.2.0 grows it into the full Hunter companion, with one switch per feature.
+
+**Repo:** https://github.com/ninepointlabs/gunnars-addon (public), local `/home/tim/Projects/gunnars-addon`.
+
+## v0.2.0 (branch `feature/v0.2.0-full-hunter`, PR open, not merged, not tagged)
+
+Brief: Hermes for Tim, 2026-12-12, "grow it into the full Hunter companion".
+
+### Research (in `research/`)
+
+- `NOTES.md` + `sources.md` (S1 to S31): the three specs after the Nov 2 development notes, weapons and ammo tiers, quivers,
+  pets and the level 10 quest per race, aspects, stings and traps, the dead zone, tracking, Viper, class quests, races,
+  consumables with item ids. Spell, item and quest ids read from Wowhead's Forever and Classic tooltip data.
+- `ADDON-SURVEY.md`: about 100 Forever Hunter addons from `omaforge search -c forever`, plus Classic and retail ones, with
+  licences and what works on Forever's API. Ideas only; no code copied.
+
+### Feature list (Settings › Features)
+
+| Key | Label | Default new | Default from v0.1.0 | Secure |
+|---|---|---|---|---|
+| `ammo` | Ammo warnings | on | v0.1 `ammo.warn` | |
+| `restock` | Restock card at merchants | on | v0.1 `merchant.nudge` | |
+| `petCare` | Pet happiness and food warnings | on | v0.1 `pet.warn` | |
+| `feedButton` | Feed Pet button | on | v0.1 `pet.feedButton` | yes |
+| `consumables` | Consumables bar | on | off | yes |
+| `hunterBar` | Hunter bar | on | off | yes |
+| `deadZone` | Dead zone warning | on | off | |
+| `autoShot` | Auto Shot bar | off | off | |
+| `reminders` | Reminders | on | off | |
+| `trainer` | Trainer note at level up | on | off | |
+| `guides` | Learn the Hunter screen | on | on | |
+| `protection` | Item protection | on | on | |
+| `tooltips` | "Protected" line on item tooltips | on | v0.1 `tooltip.enabled` (account) | |
+| `panel` | Needs attention panel | on | v0.1 `panel.enabled` | |
+| `minimap` | Minimap button | on | v0.1 `minimap.hide` (account) | |
+
+**Off means fully off:** `Core/Boot.lua` `EVENTS` maps every game event to the features that need it and `SyncEvents()`
+registers an event only while one of them is on (only `PLAYER_REGEN_ENABLED` is core). Frames hide, the Auto Shot OnUpdate
+is cleared, warnings, reminders and chat lines check their switch, the protection hooks return at once. Tests check every
+switch on, off and on again.
+
+### Decisions (and why)
+
+1. **Existing users keep their behaviour.** `DB.Migrate` (schema 1 → 2) maps the five v0.1 toggles to switches, keeps every
+   threshold, the usage history, locked items and positions, and starts the new frame and chat features off. Guides and the
+   protection master switch are on (they show nothing new on screen). One chat line on the first login tells them where to
+   turn the rest on.
+2. **Auto Shot bar off for everyone by default.** Forever ships Blizzard's own ranged swing timer (survey 3.2); a second bar by
+   default would be clutter. The survey suggested an overlay on Blizzard's bar; I built a small standalone bar instead,
+   because Blizzard's frame name and layout can't be checked without the client. Tim to decide if an overlay is wanted.
+3. **Dead zone as its own switch**, on for new characters: the survey ranked it high and it is the part Blizzard doesn't do.
+4. **No sting, trap, cooldown or Feign Death timers.** Enemy auras are secret in combat and there's no combat log; they would be
+   guesses (survey 6).
+5. **No automatic tracking or aspect switching.** Everything is a button press. `C_Minimap.SetTracking` looks callable, but
+   switching for you is the kind of automation the brief rules out.
+6. **No Aspect of the Viper, Black Arrow or Enchanted Flare** (not on Forever's trainer; research 5 and 8). `tools/check-data.lua`
+   fails if one is added.
+7. **No Dwarf gun bonus shown** (no Forever source lists it).
+8. **Restock card now picks the best ammo tier you can use**, then your current ammo, then the cheapest (v0.1 picked the cheapest).
+   Ammo above your level is left out. This is a behaviour change inside an existing feature; it's what a Hunter wants.
+9. **Ammo estimate unchanged** (before and after each fight). `PLAYER_SWING` could count shots exactly, but that's unverified.
+10. **Consumables share the pet food logic:** the bag scan and the "Well Fed" check come from `Modules/Pet.lua`; the ammo and pet
+    food cells call `Ammo.State` and `Pet.FeedMacro`. Amounts are read from tooltips because Forever changed them.
+11. **Guides kept in the addon** (Tazu kept them; Rogue and Parzelle moved them to a website). The brief asked for them, and
+    there is no Gunnar website.
+12. **"What's new"** lives in Settings › What's new (Data/Hunter.lua `WhatsNew`), not a separate screen.
+13. Repo description and the TOC Title/Notes now say "the full Hunter companion".
+
+### Conflicts between sources and the brief
+
+- The brief's "Nov 2 talent rework": no Blizzard post has that name. The closest is the dev notes thread "Updated November 2"
+  (posted 3 Nov). The talent text uses Icy Veins' 5 Dec calculator data, which includes those notes and the 4 Dec values but
+  not the 7 Dec talent removals.
+- The brief listed Jagged Arrow / Solid Shot at 25: the data says Razor Arrow / Solid Shot at 25, Jagged Arrow / Accurate
+  Slugs at 40.
+- The brief's "Aspect of the Viper if present": not present.
+- Tame Beast: 20 s channel per the Forever tooltip, 10 s per two guides (the addon says "a long channel").
+- Survey vs research: the research said not to promise a live dead zone warning before checking `IsSpellInRange` and
+  `CheckInteractDistance`; both are in Forever's API docs with no secret returns, so it's built, and shows nothing when an
+  answer is unreadable.
+
+### Gaps
+
+- Human and Skyborne pet quest ids not found: Human steps are by name and marked unconfirmed; Skyborne isn't in the data.
+- Only rank 1 spell ids are verified; spells are looked up by name.
+- Your aspect in combat is the last known one (auras are secret in combat).
+- `CheckInteractDistance` may be restricted in combat on Forever; then the dead zone line never shows "Dead zone".
+- No key bindings for the new bars (same as v0.1's Feed button).
+- Matriarch Quiver, Ribbly's Quiver and Swiftfeather/Swiftstrike ammo ids are not verified, so not in the data.
+
+### Checks run (2026-12-12)
+
+- `lua5.1 tests/run.lua`: **49 passed, 0 failed**; the same under `luajit`.
+- `lua5.1 tools/check-data.lua`: OK (48 spells, 4 ammo tiers, 19 quivers and pouches, 6 pet quest chains, 3 specs), and no em
+  dash, en dash or emoji in any shipped file.
+- Every `.lua` file passes a syntax check. CI runs syntax, tests and the data check.
+- New tests: every switch on/off/on (events, frames, warnings), everything off (only core events, no frames, no OnUpdate, no
+  chat, every screen renders), login with everything on and everything off, v0.1.0 data migration (all settings and data,
+  idempotent), a fresh character's defaults, consumables and pet food picked from mocked bags (level, buff food, First Aid
+  skill, Forever's backlash potion), both bars' macros and combat freeze, reminders and the pet quest steps, the trainer
+  note, Auto Shot and dead zone, secret values everywhere.
+- APIs used for v0.2.0 were checked against Forever's generated API docs, build 1.60.1.71346 (docs/API-CHECK.md).
+- **Not run:** anything in game. Nothing installed into the live AddOns folder.
+
+### In-game checklist for Tim (v0.2.0)
+
+1. `tools/install-dev.sh`, `/reload`, `/gunnar`. As a v0.1.0 user you should see one chat line about version 0.2.0, and the
+   same panel and Feed button as before. Settings › Features shows the new switches off.
+2. Turn on the Hunter bar and consumables bar. Check each cell's tooltip and that one press does one thing: Aspect (left
+   Hawk or Monkey, right Cheetah), Hunter's Mark on an enemy, the pet button (call, then mend; after the pet dies, revive).
+3. `/gunnar debug` with Auto Shot running (turn on the Auto Shot bar): `swingEvent=true` and a speed. Move during Auto Shot:
+   the bar should say "Moving: shot waits".
+4. Stand about 6 yards from a mob, in and out of combat: the dead zone line should read "Dead zone: step back".
+5. Put on Aspect of the Cheetah and pull: one chat line warns you. Out of combat with no aspect: "No Aspect on" in the panel.
+6. At level 10 (or on an alt): the pet quest step shows in Needs attention and Learn › Class quests.
+7. Level up: one chat line with the new trainer spells (or none if you already know them).
+8. Check `C_Spell.GetSpellInfo("Aspect of the Hawk")` returns nothing on a character below 10 (spell detection).
+9. Learn the Hunter screens read well; Pet screen shows loyalty and training points.
+
+## v0.1.0 history (2026-12-06)
 
 **What it is:** the WoW Forever-only supplies companion for **Gunnar Hartmane** (Dwarf Hunter, Alliance, level 8 on Dec 6). It covers ammo, pet food and bag protection. Built from `~/Projects/designer-briefs/gunnars-addon.md`, modeled on Tazu's Addon (same structure, TOC conventions, widget kit, README, packaging and an About screen).
 

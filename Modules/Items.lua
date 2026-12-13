@@ -133,8 +133,15 @@ function Items.EquippedHolders()
     return out
 end
 
--- Slot count of a quiver/pouch that sits in your bags (not equipped). The
--- container slot count isn't readable until it's equipped, so this reads the
+-- Slot count of a quiver/pouch that sits in your bags (not equipped): from the
+-- researched table (Data/Hunter.lua) first, then the tooltip's "<n> Slot" line.
+function Items.HolderSlots(bag, slot, id)
+    local rec = id and ns.Data.Holders[id]
+    if rec then return rec.slots end
+    return Items.HolderSlotsFromTooltip(bag, slot)
+end
+
+-- The container slot count isn't readable until it's equipped, so this reads the
 -- tooltip's "<n> Slot Quiver" line; nil when unknown.
 function Items.HolderSlotsFromTooltip(bag, slot)
     if not (C_TooltipInfo and C_TooltipInfo.GetBagItem) then return nil end

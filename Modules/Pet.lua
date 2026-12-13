@@ -43,6 +43,8 @@ local function isBuffFood(bag, slot)
     return false
 end
 
+Pet.IsBuffFood = isBuffFood -- shared with Modules/Consumables.lua
+
 function Pet.Tier(info, bag, slot)
     local c = cfg()
     if c.keepBuffFood and Items.IsPlayerFood(info) and isBuffFood(bag, slot) then return 4 end
@@ -91,11 +93,33 @@ function Pet.State()
     end
     st.happinessText = st.happiness and Pet.HAPPINESS[st.happiness] or nil
     st.losingLoyalty = st.loyaltyRate and st.loyaltyRate < 0 or false
+    st.loyaltyText = Pet.Loyalty()
+    st.trainingPoints = Pet.TrainingPoints()
     st.diet = (C_PetInfo and C_PetInfo.GetPetFoodTypes and C_PetInfo.GetPetFoodTypes()) or {}
     st.foods, st.foodCount = Pet.Foods()
     st.best = st.foods[1]
     st.lowFood = st.foodCount <= cfg().lowFood
     return st
+end
+
+-- Loyalty level text ("Loyalty Level 3" or a name) when the client gives it, else nil.
+function Pet.Loyalty()
+    local fn = (C_PetInfo and C_PetInfo.GetPetLoyalty) or GetPetLoyalty
+    if not fn then return nil end
+    local ok, v = pcall(fn)
+    v = ok and ns.Readable(v) or nil
+    if v == nil or v == "" then return nil end
+    return tostring(v)
+end
+
+-- Unspent pet training points, or nil when the client doesn't say.
+function Pet.TrainingPoints()
+    local fn = (C_PetInfo and C_PetInfo.GetPetTrainingPoints) or GetPetTrainingPoints
+    if not fn then return nil end
+    local ok, total, spent = pcall(fn)
+    total, spent = ok and ns.Readable(total) or nil, ok and ns.Readable(spent) or nil
+    if not total then return nil end
+    return { total = total, spent = spent or 0, free = total - (spent or 0) }
 end
 
 -- Out-of-combat macro for the Feed Pet button: cast Feed Pet, then use the food.

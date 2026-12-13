@@ -60,7 +60,25 @@ UI.RegisterPanel({
             L:Flag("This addon is made for Hunters. The ammo and pet screens stay quiet for other classes.")
         end
         local st, pt = ns.Ammo.State(), ns.Pet.State()
-        L:CardRow({ ammoCard(st), petCard(pt), foodCard(pt) })
+        local F = ns.Features
+        local cards = {}
+        if F.On("ammo") then table.insert(cards, ammoCard(st)) end
+        if F.On("petCare") then table.insert(cards, petCard(pt)) table.insert(cards, foodCard(pt)) end
+        if F.AnyOn("hunterBar", "reminders") and c.class == "HUNTER" then
+            local aspect = ns.Hunter.ReadAspect()
+            local best = ns.Hunter.CombatAspect()
+            table.insert(cards, { label = "Aspect", title = aspect == nil and "Hidden right now" or (aspect or "None"),
+                body = best and ("Fight with " .. best .. ".") or "Aspect of the Monkey comes at level 4.",
+                tint = (aspect == false and best) and UI.C.warn or nil })
+        end
+        while #cards > 3 do table.remove(cards, 3) end
+        if #cards > 0 then L:CardRow(cards) end
+        local anyOn = false
+        for _, d in ipairs(F.LIST) do if F.On(d.key) then anyOn = true end end
+        if not anyOn then
+            L:Row({ chip = { text = "Off", kind = "neutral" }, title = "Every feature is switched off",
+                sub = "Turn on what you want in Settings > Features.", button = { label = "Features", onClick = function() UI.Select("settings", "Features") end } })
+        end
 
         L:Label("Needs attention")
         local list = ns.Attention.List(st, pt)
@@ -69,7 +87,7 @@ UI.RegisterPanel({
                 title = e.title, sub = e.detail,
                 button = e.open and { label = "Open", onClick = function() UI.Select(e.open[1], e.open[2]) end } or nil })
         end
-        if #list == 0 then L:Row({ chip = { text = "All set", kind = "good" }, title = "Nothing needs your attention", sub = "Ammo, pet and food are fine. Good hunting." }) end
+        if #list == 0 then L:Row({ chip = { text = "All set", kind = "good" }, title = "Nothing needs your attention", sub = "Good hunting." }) end
         L:Note("The same list shows in the small on-screen panel (Settings › General). Drag it to move it.")
         L:Note("Usage is learned from your ammo count before and after each fight. There's no combat log for addons in WoW Forever, so the estimate counts combat minutes, not travel time.")
     end,

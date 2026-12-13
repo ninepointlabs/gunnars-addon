@@ -22,3 +22,5 @@ jobs:
         run: for f in $(git ls-files '*.lua'); do $LUA -e "assert(loadfile('$f'))"; done
       - name: Addon headless tests
         run: $LUA tests/run.lua
+      - name: Data check
+        run: $LUA tools/check-data.lua

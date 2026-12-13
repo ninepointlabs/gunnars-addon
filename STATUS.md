@@ -5,7 +5,12 @@ pet food and bag protection; v0.2.0 grows it into the full Hunter companion, wit
 
 **Repo:** https://github.com/ninepointlabs/gunnars-addon (public), local `/home/tim/Projects/gunnars-addon`.
 
-## v0.2.0 (branch `feature/v0.2.0-full-hunter`, PR open, not merged, not tagged)
+## v0.2.0 (PR #2, merged and released 2026-12-12)
+
+- **PR #2** (`feature/v0.2.0-full-hunter` → `main`) merged 2026-12-12 at Tim's request with a merge commit, `d30919a`. CI passed.
+- **Released v0.2.0** on 2026-12-12 at Tim's request (tag on `main` after this STATUS commit). Before tagging, `omaforge clients`
+  reported Forever 1.60.1.71346 / Interface 16001, matching both TOCs. No Linux executables, so no autonomix-cli.
+- **Still not done:** no in-game test, no install into the live AddOns folder.
 
 Brief: Hermes for Tim, 2026-12-12, "grow it into the full Hunter companion".
 

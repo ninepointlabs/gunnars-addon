@@ -10,7 +10,7 @@ It's a sibling of [Tazu's Addon](https://github.com/ninepointlabs/tazus-addon) (
 [Parzelle's Addon](https://parzelles-addon.myazerothlife.com) (Mage) and
 [Tristan's Addon](https://tristans-addon.myazerothlife.com) (Paladin), from the makers of [My Azeroth Life](https://myazerothlife.com).
 
-> **Status:** v0.2.0 is in review (the full Hunter companion). [v0.1.0](https://github.com/ninepointlabs/gunnars-addon/releases/tag/v0.1.0) is the current release. Not yet tested in game.
+> **Status:** [v0.2.0](https://github.com/ninepointlabs/gunnars-addon/releases/tag/v0.2.0) is out: the full Hunter companion, one switch per feature. Not yet tested in game.
 
 - WoW Forever only (`WOW_PROJECT_ID 18`), Interface `16001`. No Ace3; Blizzard API only. MIT.
 - What the Forever API can and can't read for this addon is in [docs/API-CHECK.md](docs/API-CHECK.md). The research behind
